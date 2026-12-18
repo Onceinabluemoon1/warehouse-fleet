@@ -56,6 +56,43 @@ when processing takes longer than it; standard versus FIFO queues and why this
 uses standard; what a dead-letter queue is for; how the consumer scales and
 what limits it.
 
+## Load test on the fakes
+
+`fleetcloud/bench.py` runs robots, the queue and several consumers in one
+process in simulated time. It needs task C2; until then it raises
+`NotImplementedError`.
+
+```sh
+python -m fleetcloud.bench --robots 1000 --hz 10 --seconds 5 --consumers 4 --dup 0.05 --kill 0.02
+```
+
+It reports samples sent, applied and stale, consumer kills, dead letters, the
+largest backlog, p50 and p99 delay from send to state write, and two numbers
+that must be zero: `regressions` (a robot's stored state moved backwards) and
+`wrong_final_states` (a robot did not end on its newest sample).
+
+What it is for: correctness under duplicate delivery and consumer death, and
+how backlog and delay respond to the number of consumers. What it is not: a
+throughput measurement. Times are simulated, so the delay figures say nothing
+about SQS or DynamoDB. Real numbers come from the LocalStack and AWS runs.
+
+Expect most samples to be counted stale when the backlog is large: a standard
+queue is unordered, so once a robot's newest sample is stored, its older ones
+are dropped on arrival. That is the design working, not data loss.
+
+Supporting pieces, all implemented and tested:
+
+- `audit.py`: `StateAuditor` records any backwards write; `ReservationAuditor`
+  checks every reservation answer against a simple model and records a conflict
+  when a second robot is let into a cell whose lease is still live.
+- `chaos.py`: `KillingQueue` kills a consumer right after it receives or right
+  before it acknowledges.
+- `deploy/chaos/kill_pods.sh`: the same idea on Kubernetes. Not run yet.
+
+Not done: delay measurement across processes. That needs a send timestamp in
+the message and a place to record the write time, and belongs with the
+LocalStack run.
+
 ## Running it for real (not yet verified)
 
 These steps have not been run. Expect to fix details the first time.

@@ -1,4 +1,5 @@
 """In-memory queue and table with the semantics that matter: at-least-once delivery and atomic conditional writes."""
+import heapq
 import itertools
 import random
 import threading
@@ -50,6 +51,8 @@ class InMemoryQueue:
         self._rng = random.Random(seed)
         self._ids = itertools.count()
         self._msgs: dict[int, dict] = {}
+        self._ready: list[int] = []  #ids that can be received now
+        self._hidden: list[tuple[float, int]] = []  #heap of (visible_at, id)
         self._receipts: dict[str, int] = {}
         self.dead_letters: list[str] = []
         self._lock = threading.Lock()
@@ -57,22 +60,29 @@ class InMemoryQueue:
     def send(self, body):
         with self._lock:
             copies = 2 if self._rng.random() < self._dup else 1
-            for _ in range(copies): self._msgs[next(self._ids)] = {"body": body, "visible_at": 0.0, "count": 0}
+            for _ in range(copies):
+                i = next(self._ids)
+                self._msgs[i] = {"body": body, "count": 0}
+                self._ready.append(i)
 
     def receive(self, max_messages=10):
         with self._lock:
             now = self._clock()
-            ready = [i for i, m in self._msgs.items() if m["visible_at"] <= now]
-            self._rng.shuffle(ready)
+            while self._hidden and self._hidden[0][0] <= now:
+                _, i = heapq.heappop(self._hidden)
+                if i in self._msgs: self._ready.append(i)
             out = []
-            for i in ready[:max_messages]:
+            while self._ready and len(out) < max_messages:
+                j = self._rng.randrange(len(self._ready))
+                self._ready[j], self._ready[-1] = self._ready[-1], self._ready[j]
+                i = self._ready.pop()
                 m = self._msgs[i]
                 if m["count"] >= self._max_receives:
                     self.dead_letters.append(m["body"])
                     del self._msgs[i]
                     continue
                 m["count"] += 1
-                m["visible_at"] = now + self._visibility
+                heapq.heappush(self._hidden, (now + self._visibility, i))
                 receipt = f"{i}-{m['count']}"
                 self._receipts[receipt] = i
                 out.append(Message(m["body"], receipt, m["count"]))
