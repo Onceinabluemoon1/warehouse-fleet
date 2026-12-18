@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-consumer
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: telemetry-consumer}
+  template:
+    metadata:
+      labels: {app: telemetry-consumer}
+    spec:
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: consumer
+          image: fleetcloud:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: FLEET_ENDPOINT_URL, value: "http://localstack:4566"}
+            - {name: AWS_ACCESS_KEY_ID, value: test}
+            - {name: AWS_SECRET_ACCESS_KEY, value: test}
+            - {name: AWS_DEFAULT_REGION, value: us-west-2}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}

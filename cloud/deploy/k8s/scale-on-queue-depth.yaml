@@ -1,0 +1,16 @@
+#needs KEDA installed in the cluster
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: telemetry-consumer
+spec:
+  scaleTargetRef: {name: telemetry-consumer}
+  minReplicaCount: 1
+  maxReplicaCount: 20
+  triggers:
+    - type: aws-sqs-queue
+      metadata:
+        queueURL: http://localstack:4566/000000000000/fleet-telemetry
+        queueLength: "500"
+        awsRegion: us-west-2
+        awsEndpoint: http://localstack:4566
