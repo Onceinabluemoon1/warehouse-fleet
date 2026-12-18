@@ -13,6 +13,10 @@ add_library(fleet_core
   src/clock.cpp
   src/link_monitor.cpp
   src/command_gate.cpp
+  src/net.cpp
+  src/fault_injector.cpp
+  src/stream_decoder.cpp
+  src/lease.cpp
 )
 target_include_directories(fleet_core PUBLIC include)
 target_compile_options(fleet_core PUBLIC -Wall -Wextra -Wpedantic -Werror)
@@ -20,6 +24,9 @@ if(FLEET_SANITIZE)
   target_compile_options(fleet_core PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
   target_link_options(fleet_core PUBLIC -fsanitize=address,undefined)
 endif()
+
+find_package(Threads REQUIRED)
+target_link_libraries(fleet_core PUBLIC Threads::Threads)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -43,4 +50,8 @@ if(BUILD_TESTING)
   fleet_test(test_bounded_queue todo)
   fleet_test(test_link_monitor  todo)
   fleet_test(test_command_gate  todo)
+  fleet_test(test_net             ready)
+  fleet_test(test_fault_injector  ready)
+  fleet_test(test_stream_decoder  todo)
+  fleet_test(test_lease           todo)
 endif()

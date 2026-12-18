@@ -5,9 +5,9 @@ tasks when a robot's sensor data or network link fails, without executing a
 task twice and without collisions.
 
 **Status: milestones 1 and 3 in progress.** Implemented and tested: the wire
-format, the clock, the in-memory queue and table fakes, and the SQS and DynamoDB
-adapters. Specified by failing tests and not yet implemented: `BoundedQueue`,
-`LinkMonitor`, `CommandGate` (C++), `ReservationTable`, `TelemetryConsumer`
+format, the clock, UDP and TCP sockets, the fault injector, the in-memory queue
+and table fakes, and the SQS and DynamoDB adapters. Specified by failing tests and not yet implemented: `BoundedQueue`,
+`LinkMonitor`, `CommandGate`, `CommandStreamDecoder`, `LeaseHolder` (C++), `ReservationTable`, `TelemetryConsumer`
 (Python). Nothing here has run against LocalStack, Kubernetes or AWS yet.
 
 ## Goal and how it is measured
@@ -56,7 +56,8 @@ independent, so processes are enough.
 ## Layout
 
 ```
-include/fleet/   C++ headers: clock, messages, bounded_queue, link_monitor, command_gate
+include/fleet/   C++ headers: clock, messages, net, fault_injector (done);
+                 bounded_queue, link_monitor, command_gate, stream_decoder, lease (to implement)
 src/ tests/      C++ implementations and GoogleTest binaries
 cloud/fleetcloud Python cloud layer
   ports.py         Queue and Table interfaces, write conditions
