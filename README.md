@@ -64,6 +64,7 @@ cloud/fleetcloud Python cloud layer
   aws.py           SQS and DynamoDB adapters
   reservations.py  one holder per grid cell                (to implement)
   consumer.py      idempotent telemetry consumer           (to implement)
+  bench.py audit.py chaos.py metrics.py   load test on the fakes and its checkers
   worker.py loadgen.py bootstrap.py config.py
 cloud/deploy     Dockerfile, LocalStack compose file, kind and Kubernetes manifests
 docs/            milestone notes
