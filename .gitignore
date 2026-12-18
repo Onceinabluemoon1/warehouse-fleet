@@ -1,0 +1,11 @@
+build/
+build-*/
+.vscode/
+.idea/
+compile_commands.json
+*.swp
+.DS_Store
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
